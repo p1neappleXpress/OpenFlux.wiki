@@ -1,7 +1,5 @@
 OpenFlux Exit Node — Windows Setup Guide
 
-English | Русский
-
 ТРЕБОВАНИЯ
 
     Windows 10 / 11 (x64)
