@@ -19,7 +19,7 @@ Linux VPS running an OpenFlux **exit node** 24/7 with autostart.
 | **RAM** | 512 MB min, 1 GB recommended |
 | **Traffic** | 1 TB+ preferred |
 
-> Choose a provider you trust (Hetzner, Oracle Cloud, Vultr, HostVDS). **Avoid Russian providers** if using for bypass.
+> Choose a provider you trust (Hetzner, Oracle Cloud, Vultr, HostVDS). **
 
 ---
 
