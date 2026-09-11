@@ -153,7 +153,7 @@ WinDivert использует kernel-драйвер, который перех�
 
 **Пример с MAX Messenger:**
 
-    .\universal-bypass-tool-windows-amd64.exe --exit-node --transport oneme --maxToken "ТВОЙ_ТОКЕН" --maxUid 123456 --debug
+    .\universal-bypass-tool-windows-amd64.exe --exit-node --transport oneme --maxToken "ТВОЙ_ТОКЕН" --debug
 
 ---
 
