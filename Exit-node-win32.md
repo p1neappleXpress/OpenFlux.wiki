@@ -2,6 +2,10 @@
 
 ---
 
+## GUI
+Доступно приложение для desktop: https://github.com/p1neappleXpress/OpenFluxDesktop/releases
+Выходную ноду можно развернуть через него
+
 ## Требования
 
 | Пункт | Описание |
