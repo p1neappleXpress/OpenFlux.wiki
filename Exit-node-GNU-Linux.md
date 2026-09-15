@@ -1,134 +1,155 @@
-# OpenFlux Exit Node — VPS Deployment Guide
+OpenFlux Exit Node — VPS Deployment Guide
 
-**English** | [Русский](#русская-версия)
+English | Русский
 
----
+What you get
 
-## What you get
+Linux VPS running an OpenFlux exit node 24/7 with autostart.
 
-Linux VPS running an OpenFlux **exit node** 24/7 with autostart.
-
----
-
-## Requirements
+Requirements
 
 | Item | Details |
 |------|---------|
-| **VPS** | Ubuntu 22.04 / Debian 12 / Fedora / Rocky / Arch |
-| **Access** | Root via SSH |
-| **RAM** | 512 MB min, 1 GB recommended |
-| **Traffic** | 1 TB+ preferred |
+| VPS | Ubuntu 22.04 / Debian 12 / Fedora / Rocky / Arch |
+| Access | Root via SSH |
+| RAM | 512 MB min, 1 GB recommended |
+| Traffic | 1 TB+ preferred |
 
-> Choose a provider you trust (Hetzner, Oracle Cloud, Vultr, HostVDS). **
+Choose a provider you trust (Hetzner, Oracle Cloud, Vultr, HostVDS).
 
----
+Two exit backends
 
-## Step 1 — Connect to your VPS
+The exit node has exactly two backends, selected with --mode on the exit node (not on the client):
 
-    ssh root@YOUR_SERVER_IP
+| --mode | How it forwards | Requires | Platforms |
+|--------|-----------------|----------|-----------|
+| l3 | SNAT/DNAT on raw IPv4 via SOCK_RAW + conntrack. No userspace TCP stack. | root / CAP_NET_RAW | Linux only |
+| l4 | Terminates TCP in a userspace gVisor stack, then net.Dial to the real server. | nothing | Linux, macOS, Windows |
 
-First connect asks for confirmation — type `yes`. Prompt changes to `root@server-xxxx:~#`.
+This guide uses l3 (recommended on Linux with root). Use l4 if you cannot run as root.
 
----
+Step 1 — Connect to your VPS
 
-## Step 2 — Install packages
+ssh root@YOUR_SERVER_IP
 
-**Ubuntu / Debian:**
+First connect asks for confirmation — type yes. Prompt changes to root@server-xxxx:~#.
 
-    apt update && apt upgrade -y
-    apt install -y git nano curl jq
+Step 2 — Install packages
 
-**Fedora / Rocky / Alma:**
+Ubuntu / Debian:
 
-    dnf upgrade -y
-    dnf install -y git nano curl jq
+apt update && apt upgrade -y
+apt install -y git nano curl jq
 
-**Arch / Manjaro:**
+Fedora / Rocky / Alma:
 
-    pacman -Syu --noconfirm
-    pacman -S --noconfirm git nano curl jq
+dnf upgrade -y
+dnf install -y git nano curl jq
 
-**Alpine:**
+Arch / Manjaro:
 
-    apk update && apk upgrade
-    apk add git nano curl jq bash
+pacman -Syu --noconfirm
+pacman -S --noconfirm git nano curl jq
 
----
+Alpine:
 
-## Step 3 — Install Go OR download release binary
+apk update && apk upgrade
+apk add git nano curl jq bash
 
-### Option A — Build from source
+Step 3 — Install Go OR download release binary
 
-**Ubuntu / Debian:**
+Option A — Build from source
 
-    apt install -y golang-go
+Ubuntu / Debian:
 
-**Fedora / Rocky / Alma:**
+apt install -y golang-go
 
-    dnf install -y golang
+Fedora / Rocky / Alma:
 
-**Arch:**
+dnf install -y golang
 
-    pacman -S --noconfirm go
+Arch:
 
-**Alpine:**
+pacman -S --noconfirm go
 
-    apk add go
+Alpine:
 
-**Or tarball (all distros):**
+apk add go
 
-    cd /tmp
-    curl -LO https://go.dev/dl/go1.22.5.linux-amd64.tar.gz
-    rm -rf /usr/local/go
-    tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
-    echo "export PATH=\$PATH:/usr/local/go/bin" >> ~/.bashrc
-    source ~/.bashrc
-    go version
+Or tarball (all distros):
+
+cd /tmp
+curl -LO https://go.dev/dl/go1.22.5.linux-amd64.tar.gz
+rm -rf /usr/local/go
+tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
+echo "export PATH=\$PATH:/usr/local/go/bin" >> ~/.bashrc
+source ~/.bashrc
+go version
 
 ARM64: replace linux-amd64 with linux-arm64.
 
-### Option B — Download prebuilt release
+Option B — Download prebuilt release
 
-    curl -s https://api.github.com/repos/p1neappleXpress/OpenFlux/releases/latest | jq -r ".assets[].browser_download_url"
+List available assets:
 
-Pick one:
+curl -s https://api.github.com/repos/p1neappleXpress/OpenFlux/releases/latest | jq -r ".assets[].browser_download_url"
 
-- x86_64: universal-bypass-tool-linux-amd64
-- ARM64: universal-bypass-tool-linux-arm64
-- ARMv7: universal-bypass-tool-linux-arm
+Pick the one matching your CPU (asset names depend on the release; use whatever the jq output shows):
 
-    mkdir -p /opt/openflux
-    cd /opt/openflux
-    curl -L -o universal-bypass-tool https://github.com/p1neappleXpress/OpenFlux/releases/latest/download/universal-bypass-tool-linux-amd64
-    chmod +x universal-bypass-tool
-    ./universal-bypass-tool
+  x86_64  -> openflux-linux-amd64
+  ARM64   -> openflux-linux-arm64
+  ARMv7   -> openflux-linux-arm
 
-If help text appears — binary works.
+mkdir -p /opt/openflux
+cd /opt/openflux
+curl -L -o openflux https://github.com/p1neappleXpress/OpenFlux/releases/latest/download/openflux-linux-amd64
+chmod +x openflux
+./openflux
 
-> If using Option B, replace /root/OpenFlux/universal-bypass-tool with /opt/openflux/universal-bypass-tool in systemd unit below.
+If the usage text appears — the binary works.
 
----
+If using Option B, replace /root/OpenFlux/openflux with /opt/openflux/openflux in the systemd unit below.
 
-## Step 4 — Get OpenFlux (Option A only)
+Step 4 — Get OpenFlux (Option A only)
 
-    cd /root
-    git clone https://github.com/p1neappleXpress/OpenFlux.git
-    cd OpenFlux
-    go build -o universal-bypass-tool .
+cd /root
+git clone https://github.com/p1neappleXpress/OpenFlux.git
+cd OpenFlux
+go build -o openflux .
 
----
+Step 5 — Block kernel RST packets
 
-## Step 5 — Block RST packets
+In l3 mode the kernel sees return packets for connections it never opened and emits RSTs, tearing tunnel connections down. Drop them.
 
-    iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP
+Scoped (recommended): assign a dedicated egress IP, run the exit with --local-ip, then:
+
+iptables -A OUTPUT -p tcp --tcp-flags RST RST -s YOUR_EGRESS_IP -j DROP
+
+Host-wide fallback (drops ALL outbound RST; closed ports then look filtered):
+
+iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP
 
 nftables alternative:
 
-    nft add rule inet filter output tcp flags rst drop
+nft add rule inet filter output tcp flags rst drop
 
----
+The L3 code already drops client-originated RSTs before sendto(), so the rule above is only needed for kernel-generated RSTs.
 
-## Step 6 — Create Yandex Docs document
+Step 6 — Pick a transport
+
+OpenFlux ships five transports. All of them run over the same tunnel; pick the one whose provider you trust.
+
+| --transport | What it uses | URL / credentials |
+|-------------|--------------|-------------------|
+| yandex | Yandex.Docs over WebSocket | Public Yandex.Docs spreadsheet URL |
+| vyandex | Yandex.Volga over HTTP relay + WS | Yandex.Volga document URL |
+| oneme | MAX (VK) over WebRTC DataChannel | Requires --maxToken and --maxUid |
+| cupsonline | Cups.online Centrifugo rooms | No URL — the exit prints a base64 room list; pass it to the client via --url |
+| mailru | Mail.ru Docs over WebSocket | Public Mail.ru cloud link |
+
+This guide uses yandex as the default. Replace --transport=yandex with any of the above.
+
+Yandex.Docs setup:
 
 1. Go to https://docs.yandex.ru/
 2. Turn off "Try the new editor" — use legacy editor
@@ -136,26 +157,29 @@ nftables alternative:
 4. Share -> public by link
 5. Copy URL: https://disk.yandex.ru/i/XXXXXXXXXXXXXXXX
 
----
+Mail.ru setup:
 
-## Step 7 — Test manually
+1. Upload a document to cloud.mail.ru
+2. Share -> public by link
+3. Pass either the bare weblink (AbCdEfGh1/IjKlMnOp2) or the full URL
+   (https://cloud.mail.ru/public/AbCdEfGh1/IjKlMnOp2)
 
-    ./universal-bypass-tool --exit-node --url "https://disk.yandex.ru/i/YOUR_URL" --debug
+Step 7 — Test manually
+
+sudo ./openflux --role=exit --mode=l3 \
+    --transport=yandex \
+    --url="https://disk.yandex.ru/i/YOUR_URL"
 
 Press Ctrl+C to stop.
 
----
+Step 8 — Systemd service (24/7)
 
-## Step 8 — Systemd service (24/7)
+nano /etc/systemd/system/openflux.service
 
-### Option A (built from source)
-
-    nano /etc/systemd/system/openflux.service
-
-Paste:
+Paste (Option A — built from source):
 
 [Unit]
-Description=OpenFlux Universal Bypass Tool
+Description=OpenFlux exit node
 After=network.target
 
 [Service]
@@ -163,23 +187,17 @@ Type=simple
 User=root
 WorkingDirectory=/root/OpenFlux
 ExecStartPre=/usr/sbin/iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP
-ExecStart=/root/OpenFlux/universal-bypass-tool --exit-node --url "YOUR_YANDEX_URL" --debug
+ExecStart=/root/OpenFlux/openflux --role=exit --mode=l3 --transport=yandex --url="YOUR_YANDEX_URL"
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 
-Save: Ctrl+O, Enter, Ctrl+X.
-
-### Option B (from release)
-
-    nano /etc/systemd/system/openflux.service
-
-Paste:
+Option B (from release):
 
 [Unit]
-Description=OpenFlux Universal Bypass Tool
+Description=OpenFlux exit node
 After=network.target
 
 [Service]
@@ -187,144 +205,151 @@ Type=simple
 User=root
 WorkingDirectory=/opt/openflux
 ExecStartPre=/usr/sbin/iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP
-ExecStart=/opt/openflux/universal-bypass-tool --exit-node --url "YOUR_YANDEX_URL" --debug
+ExecStart=/opt/openflux/openflux --role=exit --mode=l3 --transport=yandex --url="YOUR_YANDEX_URL"
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 
-### Enable and start
+Note: no --debug in the service. --debug adds per-packet logging (fmt.Sprintf + I/O on every packet), which can eat more CPU than the L3 forwarder itself at high throughput. Enable it only while troubleshooting.
 
-    systemctl daemon-reload
-    systemctl enable openflux.service
-    systemctl start openflux.service
+Save: Ctrl+O, Enter, Ctrl+X.
 
----
+Enable and start:
 
-## Step 9 — Verify
+systemctl daemon-reload
+systemctl enable openflux.service
+systemctl start openflux.service
 
-    systemctl status openflux.service
+Step 9 — Verify
+
+systemctl status openflux.service
 
 Look for green active (running) and:
 
-    === Universal Bypass Tool ===
+=== OpenFlux ===
 
 Live logs:
 
-    journalctl -u openflux.service -f
+journalctl -u openflux.service -f
 
----
+Step 10 — Connect a client
 
-## Step 10 — Connect from Android
+macOS (utun, default):
 
-1. Download: https://github.com/p1neappleXpress/OpenFluxAndroid/releases
-2. Open app -> tap + -> Manual
-3. Paste Yandex Docs URL
-4. Save -> Connect
+sudo ./openflux --role=client --inbound=tun \
+    --transport=yandex \
+    --url="YOUR_YANDEX_URL"
+
+Linux / Windows (SOCKS5):
+
+./openflux --role=client --inbound=socks5 \
+    --transport=yandex \
+    --url="YOUR_YANDEX_URL" \
+    --socks5=:1080
+
+Then point your browser / app at 127.0.0.1:1080 as a SOCKS5 proxy.
+
+Android: download from https://github.com/p1neappleXpress/OpenFluxAndroid/releases
 
 First connections may hang ~5 minutes.
 
----
+Important: client and exit must use the same transport AND the same codec. Default codec is batched (zstd + coalescing). If you are using an older client, add --codec=legacy to BOTH sides.
 
-## Useful commands
+Useful commands
 
-- Status: systemctl status openflux
-- Logs: journalctl -u openflux -f
-- Restart: systemctl restart openflux
-- Stop: systemctl stop openflux
-- Disable: systemctl disable openflux
-- Edit: nano /etc/systemd/system/openflux.service
-- Reload: systemctl daemon-reload && systemctl restart openflux
+Status:  systemctl status openflux
+Logs:    journalctl -u openflux -f
+Restart: systemctl restart openflux
+Stop:    systemctl stop openflux
+Disable: systemctl disable openflux
+Edit:    nano /etc/systemd/system/openflux.service
+Reload:  systemctl daemon-reload && systemctl restart openflux
 
----
+Troubleshooting
 
-## Troubleshooting
+Service fails with "no such file or directory"
+  -> Check the ExecStart path: ls -la /root/OpenFlux/openflux
 
-Service fails with no such file or directory
--> Check ExecStart path. ls -la /root/OpenFlux/universal-bypass-tool
+Service runs but clients cannot connect
+  -> Check the RST rule: iptables -L OUTPUT -n -v | grep RST
 
-Service runs but clients can not connect
--> iptables -L OUTPUT -n -v | grep RST
+"operation not permitted" in the log
+  -> Kernel RSTs are reaching sendto(). Install the iptables rule from Step 5.
+  -> Also check you are not running with --debug (it masks the real cause and eats CPU).
 
-Yandex Docs errors
--> Document must be public and in legacy editor
+Yandex.Docs errors
+  -> Document must be public and in the legacy editor ("Try the new editor" off)
+
+Mail.ru errors
+  -> Link must be public; either bare weblink or full cloud.mail.ru URL
 
 High CPU / traffic
--> Remove --debug, monitor with top and iftop
+  -> Remove --debug, monitor with top and iftop
 
----
-
-## Optional Step — SSH key and security
+Optional Step — SSH key and security
 
 WARNING: Without this your VPS is a target. Bots scan 24/7 and brute-force root passwords. If you skip this, use a strong random password.
 
-### Generate SSH key on your PC
+Generate SSH key on your PC
 
 Windows (PowerShell):
 
-    ssh-keygen -t ed25519
-    type $env:USERPROFILE\.ssh\id_ed25519.pub
+ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub
 
 macOS / Linux:
 
-    ssh-keygen -t ed25519
-    cat ~/.ssh/id_ed25519.pub
+ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub
 
 Press Enter twice. Copy the output.
 
-### Add key to VPS
+Add key to VPS
 
-    mkdir -p ~/.ssh
-    chmod 700 ~/.ssh
-    nano ~/.ssh/authorized_keys
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+nano ~/.ssh/authorized_keys
 
 Paste key. Save Ctrl+O, Enter, Ctrl+X.
 
-    chmod 600 ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
 
-### Test key
+Test key
 
 New terminal:
 
-    ssh root@YOUR_SERVER_IP
+ssh root@YOUR_SERVER_IP
 
 If no password asked — key works.
 
-### Disable password login
+Disable password login
 
 Only after key works.
 
-    nano /etc/ssh/sshd_config
+nano /etc/ssh/sshd_config
 
 Set:
 
-    PasswordAuthentication no
-    PubkeyAuthentication yes
-    ChallengeResponseAuthentication no
-    PermitRootLogin prohibit-password
+PasswordAuthentication no
+PubkeyAuthentication yes
+ChallengeResponseAuthentication no
+PermitRootLogin prohibit-password
 
 Restart SSH:
 
 Ubuntu / Debian:
 
-    systemctl restart ssh
+systemctl restart ssh
 
 Fedora / Rocky / Alma / Arch:
 
-    systemctl restart sshd
+systemctl restart sshd
 
-WARNING: Keep current session open. Test from second terminal.
+WARNING: Keep current session open. Test from second terminal. If something breaks, use the provider web console (KVM/VNC) to set PasswordAuthentication yes, restart SSH, and try again.
 
-### If something breaks
-
-Use provider web console (KVM/VNC):
-
-    PasswordAuthentication yes
-
-Restart SSH and try again.
-
-### Recommendation
+Recommendation
 
 Enable SSH key auth and disable password login. 5-minute setup removes 99% of automated attacks.
 
