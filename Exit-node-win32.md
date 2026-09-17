@@ -102,7 +102,7 @@ cd C:\OpenFlux
 3. Запустите exit-ноду в режиме l4:
 
 ```
-.\openflux.exe --role=exit --mode=l4 --transport=yandex --url="https://disk.yandex.ru/i/YOUR_URL"
+.\openflux.exe --role=exit --mode=l4 --transport=yandex --url="https://disk.yandex.ru/i/YOUR_URL" --legacy
 ```
 
 Для другого транспорта замените `--transport=yandex` на `mailru`, `vyandex` или `oneme` (для oneme потребуются `--maxToken` и `--maxUid`).
