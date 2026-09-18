@@ -102,7 +102,7 @@ cd C:\OpenFlux
 3. Запустите exit-ноду в режиме l4:
 
 ```
-.\openflux.exe --role=exit --mode=l4 --transport=yandex --url="https://disk.yandex.ru/i/YOUR_URL" --legacy
+.\openflux.exe --role=exit --mode=l4 --transport=yandex --url="https://disk.yandex.ru/i/YOUR_URL"
 ```
 
 Для другого транспорта замените `--transport=yandex` на `mailru`, `vyandex` или `oneme` (для oneme потребуются `--maxToken` и `--maxUid`).
@@ -140,7 +140,7 @@ Running as EXIT NODE (mode=l4)
 - Для долгосрочной работы — оформите как Windows Service через [NSSM](https://nssm.cc/):
 
 ```
-nssm install OpenFlux "C:\OpenFlux\openflux.exe" "--role=exit --mode=l4 --transport=yandex --url=https://disk.yandex.ru/i/YOUR_URL --legacy"
+nssm install OpenFlux "C:\OpenFlux\openflux.exe" "--role=exit --mode=l4 --transport=yandex --url=https://disk.yandex.ru/i/YOUR_URL"
 nssm start OpenFlux
 ```
 
@@ -176,13 +176,13 @@ nssm start OpenFlux
 **Пример с MAX Messenger:**
 
 ```
-.\openflux.exe --role=exit --mode=l4 --transport=oneme --maxToken="YOUR_TOKEN" --maxUid="YOUR_UID" --legacy
+.\openflux.exe --role=exit --mode=l4 --transport=oneme --maxToken="YOUR_TOKEN" --maxUid="YOUR_UID"
 ```
 
 **Пример с Mail.ru Docs:**
 
 ```
-.\openflux.exe --role=exit --mode=l4 --transport=mailru --url="AbCdEfGh1/IjKlMnOp2" --legacy
+.\openflux.exe --role=exit --mode=l4 --transport=mailru --url="AbCdEfGh1/IjKlMnOp2"
 ```
 
 ---
