@@ -226,7 +226,7 @@ Type=simple
 User=root
 WorkingDirectory=/root/OpenFlux
 ExecStartPre=/usr/sbin/iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP
-ExecStart=/root/OpenFlux/openflux --role=exit --mode=l3 --transport=yandex --url="YOUR_YANDEX_URL" --legacy
+ExecStart=/root/OpenFlux/openflux --role=exit --mode=l3 --transport=yandex --url="YOUR_YANDEX_URL"
 Restart=always
 RestartSec=5
 
