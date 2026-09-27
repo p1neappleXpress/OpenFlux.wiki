@@ -2,6 +2,12 @@
 
 ---
 
+Это гайд по **выходной ноде** на Windows. Если вам нужен именно **клиент**
+на Windows (в том числе новый режим полного туннеля через Wintun,
+`--inbound=tun`) — см. [Client Setup](Client-Setup-ru).
+
+---
+
 ## GUI
 
 Доступно десктоп-приложение: https://github.com/p1neappleXpress/OpenFluxDesktop/releases
