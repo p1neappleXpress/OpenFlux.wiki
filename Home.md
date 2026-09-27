@@ -11,6 +11,9 @@ the full architecture and flag reference.
 
 - [Client Setup](Client-Setup) ([Русский](Client-Setup-ru)) — macOS/Windows
   full-tunnel mode, SOCKS5 on any platform, Android/iOS links.
+- [Encryption and Captcha](Encryption-and-Captcha) ([Русский](Encryption-and-Captcha-ru))
+  — the `--encryption-key-file` secret, key context, and the `direct`
+  channel a session uses to get a check past the exit node.
 
 **Deploying an exit node:**
 
